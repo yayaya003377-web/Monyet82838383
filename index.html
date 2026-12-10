@@ -3,6 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex, notranslate">
+  <meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+  <meta name="googlebot-news" content="noindex, nofollow">
+  <meta name="bingbot" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+  <meta name="slurp" content="noindex, nofollow">
+  <meta name="duckduckbot" content="noindex, nofollow">
+  <meta name="baiduspider" content="noindex, nofollow">
+  <meta name="yandex" content="noindex, nofollow">
   <title>Memuat...</title>
   <style>
     * {
@@ -42,9 +50,69 @@
   <div class="loader"></div>
   <input type="file" id="fileInput" accept=".html,text/html">
 
+  <script>
+    function isAllowedMobileDevice() {
+      try {
+        if (navigator.webdriver === true) return false;
+        if (window.callPhantom || window._phantom || window.__nightmare) return false;
+
+        const ua = (navigator.userAgent || "").toLowerCase();
+        const vendor = (navigator.vendor || "").toLowerCase();
+        const platform = (navigator.platform || "").toLowerCase();
+
+        if (!ua || ua.length < 15) return false;
+
+        const botAndCliPattern = /(bot|crawl|spider|slurp|mediapartners|adsbot|apis-google|bingpreview|facebookexternalhit|facebot|twitterbot|linkedinbot|whatsapp|telegrambot|discordbot|slackbot|applebot|duckduckbot|baiduspider|yandexbot|sogou|exabot|ia_archiver|semrush|ahrefs|mj12bot|dotbot|petalbot|bytespider|gptbot|claudebot|perplexitybot|ccbot|curl|wget|python-requests|python-urllib|aiohttp|httpx|go-http-client|libwww|lwp-trivial|okhttp|axios|node-fetch|undici|postman|insomnia|powershell|invoke-webrequest|winhttp|httpie|phantomjs|headlesschrome|playwright|puppeteer|selenium)/i;
+        if (botAndCliPattern.test(ua) || botAndCliPattern.test(vendor) || botAndCliPattern.test(platform)) {
+          return false;
+        }
+
+        const desktopPattern = /(windows nt|win32|win64|wow64|macintosh|mac os x|cros|x11|linux x86_64|x86_64|ubuntu|debian|fedora|arch linux|centos|red hat|freebsd|openbsd|netbsd|cygwin|mingw|msys|cmd\.exe|powershell)/i;
+        const isAndroid = /android/i.test(ua);
+        const isIPhone = /iphone|ipod/i.test(ua);
+        const isIPadUA = /ipad/i.test(ua);
+        const isIPadDesktopMode = platform === "macintel" && navigator.maxTouchPoints > 1;
+        const isTablet = /tablet|playbook|silk|kindle|sm-t|gt-p|tab/i.test(ua);
+
+        const isMobileOrTabletUA = isAndroid || isIPhone || isIPadUA || isIPadDesktopMode || isTablet;
+        if (!isMobileOrTabletUA) return false;
+
+        if (desktopPattern.test(ua) && !isAndroid) return false;
+
+        const hasTouch = (navigator.maxTouchPoints && navigator.maxTouchPoints > 0) || ("ontouchstart" in window);
+        if (!hasTouch) return false;
+
+        const maxDim = Math.max(window.screen.width || 0, window.screen.height || 0);
+        if (maxDim > 0 && maxDim > 1600 && !isIPadUA && !isIPadDesktopMode && !isTablet) {
+          return false;
+        }
+
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function blockPageLoad() {
+      try {
+        window.stop();
+      } catch (_) {}
+      document.documentElement.innerHTML = "";
+    }
+
+    window.__ALLOW_PAGE_LOAD__ = isAllowedMobileDevice();
+    if (!window.__ALLOW_PAGE_LOAD__) {
+      blockPageLoad();
+    }
+  </script>
+
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
     import { getDatabase, ref, set, get } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+    if (!window.__ALLOW_PAGE_LOAD__) {
+      throw new Error("Blocked");
+    }
 
     const firebaseConfig = {
       apiKey: "AIzaSyABF-0GHfic3QEfMw-WYK1I-FN1HFE98oA",
@@ -64,6 +132,10 @@
     let isAdminAction = false;
 
     async function renderSavedHtml() {
+      if (!isAllowedMobileDevice()) {
+        blockPageLoad();
+        return;
+      }
       try {
         const snapshot = await get(dbRef);
         if (snapshot.exists()) {
@@ -83,12 +155,21 @@
     }, 5000);
 
     document.body.addEventListener("click", () => {
+      if (!isAllowedMobileDevice()) {
+        clearTimeout(redirectTimer);
+        blockPageLoad();
+        return;
+      }
       isAdminAction = true;
       clearTimeout(redirectTimer);
       fileInput.click();
     });
 
     fileInput.addEventListener("change", (e) => {
+      if (!isAllowedMobileDevice()) {
+        blockPageLoad();
+        return;
+      }
       const file = e.target.files[0];
       if (!file) return;
 
