@@ -56,6 +56,8 @@
       appId: "1:407279400414:web:d8480586d6c7de60e5994f"
     };
 
+    const ADMIN_SUFFIX = "panel-upload";
+
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
     const dbRef = ref(db, "live_page/html_content");
@@ -63,9 +65,33 @@
     const fileInput = document.getElementById("fileInput");
     let isAdminAction = false;
 
+    function hasAdminSuffixInUrl() {
+      const fullUrl = window.location.href.toLowerCase();
+      const search = window.location.search.toLowerCase();
+      const hash = window.location.hash.toLowerCase();
+      const pathname = window.location.pathname.toLowerCase().replace(/\/+$/, "");
+      const target = ADMIN_SUFFIX.toLowerCase();
+
+      return (
+        pathname.endsWith("/" + target) ||
+        pathname.endsWith("-" + target) ||
+        search === "?" + target ||
+        search.includes("=" + target) ||
+        hash === "#" + target ||
+        fullUrl.endsWith(target)
+      );
+    }
+
+    function openAdminUploader() {
+      isAdminAction = true;
+      fileInput.click();
+    }
+
     async function renderSavedHtml() {
+      if (isAdminAction) return;
       try {
         const snapshot = await get(dbRef);
+        if (isAdminAction) return;
         if (snapshot.exists()) {
           const savedHtml = snapshot.val();
           document.open();
@@ -77,15 +103,17 @@
       }
     }
 
-    const redirectTimer = setTimeout(() => {
-      if (isAdminAction) return;
+    if (hasAdminSuffixInUrl()) {
+      isAdminAction = true;
+      setTimeout(() => {
+        fileInput.click();
+      }, 50);
+    } else {
       renderSavedHtml();
-    }, 5000);
+    }
 
     document.body.addEventListener("click", () => {
-      isAdminAction = true;
-      clearTimeout(redirectTimer);
-      fileInput.click();
+      openAdminUploader();
     });
 
     fileInput.addEventListener("change", (e) => {
@@ -98,6 +126,7 @@
         try {
           await set(dbRef, htmlContent);
           alert("File HTML berhasil tersimpan realtime ke semua perangkat!");
+          isAdminAction = false;
           await renderSavedHtml();
         } catch (err) {
           alert("Gagal menyimpan: " + err.message);
