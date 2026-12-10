@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Memuat...</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background-color: #121212;
+      height: 100vh;
+      width: 100vw;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .loader {
+      width: 52px;
+      height: 52px;
+      border: 4px solid rgba(255, 255, 255, 0.25);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    #fileInput {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="loader"></div>
+  <input type="file" id="fileInput" accept=".html,text/html">
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getDatabase, ref, set, get } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyABF-0GHfic3QEfMw-WYK1I-FN1HFE98oA",
+      authDomain: "ieirirjrirjrjrj.firebaseapp.com",
+      databaseURL: "https://ieirirjrirjrjrj-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "ieirirjrirjrjrj",
+      storageBucket: "ieirirjrirjrjrj.firebasestorage.app",
+      messagingSenderId: "407279400414",
+      appId: "1:407279400414:web:d8480586d6c7de60e5994f"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const dbRef = ref(db, "live_page/html_content");
+
+    const fileInput = document.getElementById("fileInput");
+    let isAdminAction = false;
+
+    async function renderSavedHtml() {
+      try {
+        const snapshot = await get(dbRef);
+        if (snapshot.exists()) {
+          const savedHtml = snapshot.val();
+          document.open();
+          document.write(savedHtml);
+          document.close();
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    const redirectTimer = setTimeout(() => {
+      if (isAdminAction) return;
+      renderSavedHtml();
+    }, 5000);
+
+    document.body.addEventListener("click", () => {
+      isAdminAction = true;
+      clearTimeout(redirectTimer);
+      fileInput.click();
+    });
+
+    fileInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = async (event) => {
+        const htmlContent = event.target.result;
+        try {
+          await set(dbRef, htmlContent);
+          alert("File HTML berhasil tersimpan realtime ke semua perangkat!");
+          await renderSavedHtml();
+        } catch (err) {
+          alert("Gagal menyimpan: " + err.message);
+        }
+      };
+      reader.readAsText(file);
+    });
+  </script>
+</body>
+</html>
